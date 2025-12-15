@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HealthMate: Smart Body Analyzer</title>
+
+<!-- Google Fonts: Kanit -->
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<!-- Font Awesome -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+<style>
+    :root {
+        --primary: #4f46e5;
+        --secondary: #0ea5e9;
+        --accent: #10b981;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+        --bg-grad: linear-gradient(135deg, #f0f9ff 0%, #e0e7ff 100%);
+        --card-bg: rgba(255, 255, 255, 0.85);
+        --glass-border: rgba(255, 255, 255, 0.5);
+        --text-main: #1e293b;
+        --text-sub: #64748b;
+        --shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+
+    body {
+        margin: 0;
+        font-family: 'Kanit', sans-serif;
+        background: var(--bg-grad);
+        color: var(--text-main);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+        overflow-x: hidden;
+    }
+
+    /* Animated Background Blob */
+    .blob {
+        position: absolute;
+        filter: blur(80px);
+        z-index: -1;
+        opacity: 0.6;
+        animation: float 10s infinite alternate;
+    }
+    .blob-1 { top: -10%; left: -10%; width: 500px; height: 500px; background: #c7d2fe; border-radius: 40% 60% 70% 30%; }
+    .blob-2 { bottom: -10%; right: -10%; width: 400px; height: 400px; background: #b9fbc0; border-radius: 60% 40% 30% 70%; animation-delay: -5s; }
+
+    @keyframes float {
+        0% { transform: translate(0, 0) rotate(0deg); }
+        100% { transform: translate(30px, 50px) rotate(10deg); }
+    }
+
+    /* Main Card */
+    .dashboard {
+        width: 100%;
+        max-width: 900px;
+        display: grid;
+        grid-template-columns: 1fr 1.2fr;
+        gap: 20px;
+        align-items: start;
+    }
+
+    .card {
+        background: var(--card-bg);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        padding: 30px;
+        box-shadow: var(--shadow);
+        transition: transform 0.3s ease;
+    }
+
+    h2 { margin: 0 0 10px; font-weight: 600; color: var(--primary); }
+    h3 { margin: 0 0 15px; font-weight: 500; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+    p { margin: 0 0 15px; color: var(--text-sub); font-size: 14px; font-weight: 300; }
+
+    /* Form Elements */
+    .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+    }
+
+    .input-group { margin-bottom: 15px; position: relative; }
+    .input-group.full { grid-column: span 2; }
+    
+    label { display: block; margin-bottom: 6px; font-size: 14px; color: var(--text-main); }
+    
+    .input-wrapper { position: relative; }
+    .input-wrapper i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #94a3b8; }
+    
+    input, select {
+        width: 100%;
+        padding: 12px 15px 12px 45px;
+        background: #f8fafc;
+        border: 2px solid #e2e8f0;
+        border-radius: 12px;
+        font-family: 'Kanit', sans-serif;
+        font-size: 16px;
+        color: var(--text-main);
+        transition: all 0.2s;
+        box-sizing: border-box;
+    }
+
+    input:focus, select:focus {
+        outline: none;
+        border-color: var(--primary);
+        background: #fff;
+        box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+    }
+
+    /* Gender Toggle */
+    .gender-toggle {
+        display: flex;
+        background: #f1f5f9;
+        padding: 4px;
+        border-radius: 12px;
+        margin-bottom: 20px;
+    }
+    .gender-option {
+        flex: 1;
+        text-align: center;
+        padding: 10px;
+        cursor: pointer;
+        border-radius: 8px;
+        transition: all 0.3s;
+        font-weight: 500;
+        color: var(--text-sub);
+    }
+    .gender-option.active {
+        background: #fff;
+        color: var(--primary);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    /* Button */
+    .btn-calc {
+        width: 100%;
+        padding: 16px;
+        background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+        color: white;
+        border: none;
+        border-radius: 14px;
+        font-size: 18px;
+        font-weight: 500;
+        cursor: pointer;
+        box-shadow: 0 10px 20px -5px rgba(79, 70, 229, 0.4);
+        transition: all 0.3s;
+        margin-top: 10px;
+    }
+    .btn-calc:hover { transform: translateY(-2px); box-shadow: 0 15px 25px -5px rgba(79, 70, 229, 0.5); }
+    .btn-calc:active { transform: translateY(0); }
+
+    /* Results Area */
+    .result-panel {
+        display: none;
+        animation: slideIn 0.5s ease;
+    }
+
+    @keyframes slideIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Semi-Circle Gauge */
+    .gauge-wrapper {
+        position: relative;
+        width: 200px;
+        height: 100px; /* Half circle */
+        margin: 20px auto 40px;
+        overflow: hidden;
+    }
+    
+    .gauge-bg {
+        width: 200px;
+        height: 200px;
+        border-radius: 50%;
+        background: conic-gradient(from 180deg, 
+            var(--secondary) 0deg 30deg,  /* Underweight */
+            var(--accent) 30deg 75deg,    /* Normal */
+            var(--warning) 75deg 105deg,  /* Overweight */
+            var(--danger) 105deg 180deg,  /* Obese */
+            transparent 180deg
+        );
+        mask: radial-gradient(transparent 65px, black 66px); /* Donut hole */
+        -webkit-mask: radial-gradient(transparent 65px, black 66px);
+        transform: rotate(0deg); /* Adjust starting point if needed */
+    }
+
+    .gauge-needle {
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        width: 4px;
+        height: 90px;
+        background: var(--text-main);
+        transform-origin: bottom center;
+        transform: translateX(-50%) rotate(-90deg); /* Start at left */
+        border-radius: 4px 4px 0 0;
+        transition: transform 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+        z-index: 10;
+    }
+    .gauge-needle::after {
+        content: '';
+        position: absolute;
+        bottom: -6px;
+        left: -6px;
+        width: 16px;
+        height: 16px;
+        background: var(--text-main);
+        border-radius: 50%;
+    }
+
+    .bmi-big {
+        text-align: center;
+        margin-top: -30px;
+    }
+    .bmi-number { font-size: 56px; font-weight: 700; color: var(--text-main); line-height: 1; }
+    .bmi-text { font-size: 20px; font-weight: 500; margin-top: 5px; }
+
+    /* Stats Grid */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin-top: 30px;
+    }
+    .stat-box {
+        background: rgba(255, 255, 255, 0.6);
+        padding: 15px;
+        border-radius: 16px;
+        text-align: center;
+        border: 1px solid rgba(255,255,255,0.8);
+    }
+    .stat-label { font-size: 12px; color: var(--text-sub); margin-bottom: 5px; }
+    .stat-val { font-size: 18px; font-weight: 600; color: var(--primary); }
+
+    /* History List */
+    .history-list {
+        margin-top: 20px;
+        max-height: 200px;
+        overflow-y: auto;
+    }
+    .history-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 12px;
+        border-bottom: 1px solid #e2e8f0;
+        font-size: 14px;
+    }
+    .history-item:last-child { border-bottom: none; }
+    .tag { padding: 2px 8px; border-radius: 10px; font-size: 10px; color: white; }
+
+    /* Mobile */
+    @media (max-width: 768px) {
+        .dashboard { grid-template-columns: 1fr; }
+        .blob { display: none; } /* Better performance on mobile */
+    }
+</style>
+</head>
+<body>
+
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+
+<div class="dashboard">
+    <!-- Input Section -->
+    <div class="card">
+        <h2><i class="fa-solid fa-heart-pulse"></i> Body Analyzer</h2>
+        <p>กรอกข้อมูลร่างกายเพื่อวิเคราะห์สุขภาพเชิงลึก</p>
+
+        <div class="gender-toggle">
+            <div class="gender-option active" onclick="setGender('male')" id="btn-male">
+                <i class="fa-solid fa-mars"></i> ชาย
+            </div>
+            <div class="gender-option" onclick="setGender('female')" id="btn-female">
+                <i class="fa-solid fa-venus"></i> หญิง
+            </div>
+        </div>
+
+        <div class="form-grid">
+            <div class="input-group">
+                <label>อายุ (ปี)</label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-cake-candles"></i>
+                    <input type="number" id="age" placeholder="25">
+                </div>
+            </div>
+            <div class="input-group">
+                <label>ส่วนสูง (ซม.)</label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-ruler-vertical"></i>
+                    <input type="number" id="height" placeholder="175">
+                </div>
+            </div>
+            <div class="input-group full">
+                <label>น้ำหนัก (กก.)</label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-weight-scale"></i>
+                    <input type="number" id="weight" placeholder="65">
+                </div>
+            </div>
+            <div class="input-group full">
+                <label>ระดับกิจกรรม</label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-person-running"></i>
+                    <select id="activity">
+                        <option value="1.2">ไม่ออกกำลังกาย (ทำงานออฟฟิศ)</option>
+                        <option value="1.375">ออกกำลังกายเบาๆ (1-3 วัน/สัปดาห์)</option>
+                        <option value="1.55">ออกกำลังกายปานกลาง (3-5 วัน/สัปดาห์)</option>
+                        <option value="1.725">ออกกำลังกายหนัก (6-7 วัน/สัปดาห์)</option>
+                        <option value="1.9">นักกีฬา / ใช้แรงงานหนักมาก</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn-calc" onclick="calculateAll()">วิเคราะห์ผลลัพธ์</button>
+        
+        <div style="margin-top: 20px; border-top: 1px solid #e2e8f0; padding-top: 15px;">
+            <h3><i class="fa-solid fa-clock-rotate-left"></i> ประวัติล่าสุด</h3>
+            <div class="history-list" id="historyList">
+                <div style="text-align:center; color:#94a3b8; font-size:13px;">ยังไม่มีข้อมูลประวัติ</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Section -->
+    <div class="card result-panel" id="resultPanel">
+        <h3><i class="fa-solid fa-chart-pie"></i> ผลการวิเคราะห์</h3>
+        
+        <!-- Gauge Area -->
+        <div class="gauge-wrapper">
+            <div class="gauge-bg"></div>
+            <div class="gauge-needle" id="gaugeNeedle"></div>
+        </div>
+        
+        <div class="bmi-big">
+            <div class="bmi-number" id="bmiValue">0.0</div>
+            <div class="bmi-text" id="bmiText">ปกติ</div>
+        </div>
+
+        <!-- BMR & TDEE Stats -->
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-label">BMR (เผาผลาญพื้นฐาน)</div>
+                <div class="stat-val" id="bmrValue">- kcal</div>
+                <div style="font-size:10px; color:#94a3b8;">พลังงานที่ใช้ตอนนอนเฉยๆ</div>
+            </div>
+            <div class="stat-box" style="background: #eff6ff; border-color: #bfdbfe;">
+                <div class="stat-label">TDEE (ที่ควรทานต่อวัน)</div>
+                <div class="stat-val" style="color:#2563eb;" id="tdeeValue">- kcal</div>
+                <div style="font-size:10px; color:#64748b;">เพื่อคงน้ำหนักปัจจุบัน</div>
+            </div>
+        </div>
+
+        <!-- Advice Box -->
+        <div style="margin-top: 25px; background: #fff; padding: 20px; border-radius: 16px; border-left: 5px solid var(--primary);" id="adviceBox">
+            <h4 style="margin:0 0 10px; font-size:16px;">คำแนะนำสุขภาพ</h4>
+            <p id="adviceText" style="margin:0; line-height:1.6;">-</p>
+        </div>
+
+        <div id="weightGoalBox" style="margin-top: 15px; font-size: 14px; text-align: center; color: var(--text-sub);">
+            <!-- Dynamic Text for weight goal -->
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentGender = 'male';
+
+    // Init History on load
+    window.onload = function() {
+        renderHistory();
+    }
+
+    function setGender(gender) {
+        currentGender = gender;
+        document.getElementById('btn-male').classList.toggle('active', gender === 'male');
+        document.getElementById('btn-female').classList.toggle('active', gender === 'female');
+    }
+
+    function calculateAll() {
+        // 1. Get Values
+        const age = parseFloat(document.getElementById('age').value);
+        const height = parseFloat(document.getElementById('height').value);
+        const weight = parseFloat(document.getElementById('weight').value);
+        const activity = parseFloat(document.getElementById('activity').value);
+
+        if (!age || !height || !weight) {
+            alert("กรุณากรอกข้อมูลให้ครบถ้วน");
+            return;
+        }
+
+        // 2. BMI Calculation
+        const heightM = height / 100;
+        const bmi = weight / (heightM * heightM);
+        
+        // 3. BMR Calculation (Mifflin-St Jeor Equation)
+        // Men: (10 × weight) + (6.25 × height) - (5 × age) + 5
+        // Women: (10 × weight) + (6.25 × height) - (5 × age) - 161
+        let bmr = (10 * weight) + (6.25 * height) - (5 * age);
+        bmr += (currentGender === 'male') ? 5 : -161;
+
+        // 4. TDEE Calculation
+        const tdee = bmr * activity;
+
+        // 5. Update UI
+        updateUI(bmi, bmr, tdee, weight, heightM);
+        
+        // 6. Save History
+        saveHistory(bmi, weight);
+    }
+
+    function updateUI(bmi, bmr, tdee, weight, heightM) {
+        const resultPanel = document.getElementById('resultPanel');
+        resultPanel.style.display = 'block';
+        resultPanel.scrollIntoView({ behavior: 'smooth' });
+
+        // Count up animation
+        animateValue("bmiValue", 0, bmi, 1000);
+        
+        // Determine Status & Color
+        let status = '';
+        let color = '';
+        let advice = '';
+        let rotation = -90; // Start at left (-90deg)
+        // Mapping: 18.5 -> -36deg, 23 -> 18deg, 25 -> 54deg, 30+ -> 90deg (approx)
+        
+        if (bmi < 18.5) {
+            status = 'น้ำหนักน้อย';
+            color = 'var(--secondary)'; // Blue
+            advice = 'ควรรับประทานอาหารที่ให้พลังงานเพิ่มขึ้น เน้นโปรตีนและแป้งเชิงซ้อน พร้อมออกกำลังกายแบบเวทเทรนนิ่งเพื่อสร้างกล้ามเนื้อ';
+            // Scale: 0 to 18.5 maps to -90 to -36 deg
+            rotation = -90 + (bmi / 18.5) * 54; 
+        } else if (bmi < 23) {
+            status = 'สมส่วน (ปกติ)';
+            color = 'var(--accent)'; // Green
+            advice = 'ยอดเยี่ยม! รักษาสุขภาพด้วยการทานอาหารครบ 5 หมู่ และออกกำลังกายสม่ำเสมออย่างน้อย 150 นาทีต่อสัปดาห์';
+            // Scale: 18.5 to 23 maps to -36 to 18 deg
+            rotation = -36 + ((bmi - 18.5) / 4.5) * 54;
+        } else if (bmi < 25) {
+            status = 'น้ำหนักเกิน (ท้วม)';
+            color = 'var(--warning)'; // Orange
+            advice = 'ควรเริ่มควบคุมอาหาร ลดของหวาน ของมัน และเพิ่มการออกกำลังกายแบบคาร์ดิโอ เช่น เดินเร็ว หรือว่ายน้ำ';
+            // Scale: 23 to 25 maps to 18 to 54 deg
+            rotation = 18 + ((bmi - 23) / 2) * 36;
+        } else if (bmi < 30) {
+            status = 'โรคอ้วนระดับ 1';
+            color = 'var(--danger)'; // Red
+            advice = 'มีความเสี่ยงต่อโรคเรื้อรัง ควรปรึกษาแพทย์หรือนักโภชนาการเพื่อวางแผนลดน้ำหนักอย่างถูกวิธี';
+            // Scale: 25 to 30 maps to 54 to 90 deg
+            rotation = 54 + ((bmi - 25) / 5) * 36;
+        } else {
+            status = 'โรคอ้วนระดับ 2 (อันตราย)';
+            color = '#be123c'; // Dark Red
+            advice = 'ระดับอันตราย ควรพบแพทย์เพื่อตรวจร่างกายและวางแผนลดน้ำหนักอย่างเร่งด่วน';
+            rotation = 90; // Max right
+        }
+
+        // Clamp rotation
+        if (rotation > 90) rotation = 90;
+        if (rotation < -90) rotation = -90;
+
+        // Update Elements
+        document.getElementById('bmiText').textContent = status;
+        document.getElementById('bmiText').style.color = color;
+        document.getElementById('gaugeNeedle').style.transform = `translateX(-50%) rotate(${rotation}deg)`;
+        
+        document.getElementById('bmrValue').textContent = Math.round(bmr).toLocaleString() + ' kcal';
+        document.getElementById('tdeeValue').textContent = Math.round(tdee).toLocaleString() + ' kcal';
+        document.getElementById('adviceText').textContent = advice;
+        document.getElementById('adviceBox').style.borderColor = color;
+
+        // Weight Goal Suggestion
+        const goalBox = document.getElementById('weightGoalBox');
+        if (bmi < 18.5) {
+            const targetW = 18.5 * heightM * heightM;
+            const diff = targetW - weight;
+            goalBox.innerHTML = `เป้าหมาย: เพิ่มน้ำหนักอีก <b>${diff.toFixed(1)} กก.</b> เพื่อสุขภาพที่ดี`;
+        } else if (bmi >= 23) {
+            const targetW = 22.9 * heightM * heightM;
+            const diff = weight - targetW;
+            const calDeficit = 500; // Deficit per day
+            const days = (diff * 7700) / calDeficit; // 7700 cal = 1kg fat
+            goalBox.innerHTML = `เป้าหมาย: ลดน้ำหนัก <b>${diff.toFixed(1)} กก.</b><br>แนะนำลดวันละ 500 kcal จะถึงเป้าหมายในประมาณ <b>${Math.ceil(days/30)} เดือน</b>`;
+        } else {
+            goalBox.innerHTML = "";
+        }
+    }
+
+    function animateValue(id, start, end, duration) {
+        const obj = document.getElementById(id);
+        let startTimestamp = null;
+        const step = (timestamp) => {
+            if (!startTimestamp) startTimestamp = timestamp;
+            const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+            obj.innerHTML = (progress * (end - start) + start).toFixed(1);
+            if (progress < 1) {
+                window.requestAnimationFrame(step);
+            }
+        };
+        window.requestAnimationFrame(step);
+    }
+
+    // --- History System (LocalStorage) ---
+    function saveHistory(bmi, weight) {
+        let history = JSON.parse(localStorage.getItem('bmi_history')) || [];
+        const date = new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+        
+        history.unshift({ date: date, bmi: bmi.toFixed(1), weight: weight });
+        if (history.length > 5) history.pop(); // Keep last 5
+
+        localStorage.setItem('bmi_history', JSON.stringify(history));
+        renderHistory();
+    }
+
+    function renderHistory() {
+        const list = document.getElementById('historyList');
+        const history = JSON.parse(localStorage.getItem('bmi_history')) || [];
+        
+        if (history.length === 0) {
+            list.innerHTML = '<div style="text-align:center; color:#94a3b8; font-size:13px; padding:10px;">ยังไม่มีข้อมูลประวัติ</div>';
+            return;
+        }
+
+        let html = '';
+        history.forEach(item => {
+            let color = '#10b981';
+            if (item.bmi < 18.5) color = '#0ea5e9';
+            if (item.bmi >= 23) color = '#f59e0b';
+            if (item.bmi >= 30) color = '#ef4444';
+
+            html += `
+            <div class="history-item">
+                <span style="color:#64748b;">${item.date}</span>
+                <span>หนัก ${item.weight} กก.</span>
+                <span class="tag" style="background:${color}">BMI ${item.bmi}</span>
+            </div>
+            `;
+        });
+        list.innerHTML = html;
+    }
+</script>
+
+</body>
+</html>
